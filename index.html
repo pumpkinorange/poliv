@@ -141,7 +141,7 @@ dialog::backdrop{background:rgba(3,12,32,.3)}
 <div class="note" id="time" hidden><p id="timeText"></p><button class="big green" id="setTime">Взять время с телефона</button></div>
 
 <div class="card">
-<div id="start"><div class="pick" id="pick" role="group" aria-label="Сколько минут"></div><div class="box" id="ownBox" hidden><button type="button" id="ownLess" aria-label="Меньше">−</button><input type="number" id="own" inputmode="numeric" min="1" value="15" aria-label="Своё число минут"><button type="button" id="ownMore" aria-label="Больше">+</button></div><button class="big" id="run"></button></div>
+<div id="start"><div class="pick" id="pick" role="group" aria-label="Сколько минут"></div><div class="box" id="ownBox" hidden><button type="button" id="ownLess" aria-label="Меньше">−</button><input type="text" id="own" inputmode="numeric" maxlength="4" autocomplete="off" value="15" aria-label="Своё число минут"><button type="button" id="ownMore" aria-label="Больше">+</button></div><button class="big" id="run"></button></div>
 <button class="big red" id="stop" hidden>Остановить полив</button>
 </div>
 
@@ -159,7 +159,7 @@ dialog::backdrop{background:rgba(3,12,32,.3)}
 <div class="head"><h2 id="dt"></h2><button type="button" class="x" id="x" aria-label="Закрыть">×</button></div>
 <div class="two">
 <div><label class="cap" for="st">Начало</label><div class="box"><input type="time" id="st" required></div></div>
-<div><label class="cap" for="du">Минут</label><div class="box"><button type="button" id="less" aria-label="Меньше">−</button><input type="number" id="du" inputmode="numeric" min="1" required><button type="button" id="more" aria-label="Больше">+</button></div></div>
+<div><label class="cap" for="du">Минут</label><div class="box"><button type="button" id="less" aria-label="Меньше">−</button><input type="text" id="du" inputmode="numeric" maxlength="4" autocomplete="off" required><button type="button" id="more" aria-label="Больше">+</button></div></div>
 </div>
 <span class="cap" style="margin-top:18px">Дни</span><div class="days" id="days"></div>
 <button class="big green" id="ok">Сохранить</button>
@@ -311,14 +311,20 @@ function list(){
 function open_(i){
   const fresh=free(S.plans[i]);E={i,p:fresh?[1,1080,60,127]:S.plans[i].slice()};
   $('dt').textContent=fresh?'Новый полив':'Полив';$('del').hidden=fresh;
-  $('st').value=hm(E.p[1]);$('du').value=E.p[2];$('du').max=S.max;
+  $('st').value=hm(E.p[1]);$('du').value=E.p[2];
   $('days').innerHTML='';
   D.forEach((d,k)=>{const b=document.createElement('button');b.type='button';b.textContent=d;
     const m=()=>b.setAttribute('aria-pressed',!!(E.p[3]>>k&1));m();
     b.onclick=()=>{E.p[3]^=1<<k;m()};$('days').append(b)});
   $('dlg').showModal();
 }
-const maxRun=()=>S.maxRun||S.max;
+const maxRun=()=>S?S.maxRun||S.max:360;
+// В поле минут остаются только цифры, а лишнее сразу превращается в максимум.
+function limit(i,max){
+  let v=$(i).value.replace(/\D/g,'');
+  if(+v>max){v=max;say('Можно не больше '+max+' минут')}
+  $(i).value=v===''?'':+v;
+}
 const step=(i,v)=>{const n=Math.round(+$(i).value)||0;$(i).value=Math.min(i=='own'?maxRun():S.max,Math.max(1,v>0?Math.floor(n/5)*5+5:Math.ceil(n/5)*5-5))};
 $('less').onclick=()=>step('du',-1);$('more').onclick=()=>step('du',1);
 $('x').onclick=()=>$('dlg').close();
@@ -340,7 +346,7 @@ function pick(m,own){
 const ownPick=()=>pick(Math.round(+$('own').value)||0,true);
 [5,10,20,30,'own'].forEach(m=>{const b=document.createElement('button');b.value=m;b.textContent=m=='own'?'Своё':m+' мин';
   b.onclick=m=='own'?()=>{ownPick();$('own').focus();$('own').select()}:()=>pick(m);$('pick').append(b)});pick(10);
-$('own').oninput=ownPick;
+$('own').oninput=()=>{limit('own',maxRun());ownPick()};$('du').oninput=()=>limit('du',S.max);
 $('ownLess').onclick=()=>{if(S)step('own',-1);ownPick()};$('ownMore').onclick=()=>{if(S)step('own',1);ownPick()};
 $('run').onclick=()=>S&&(mins>=1&&mins<=maxRun()?send('/api/run?min='+mins):say('Минут должно быть от 1 до '+maxRun()));
 $('stop').onclick=()=>send('/api/stop','Полив остановлен');

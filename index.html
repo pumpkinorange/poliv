@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src wss: ws://localhost:*">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Автополив">
+<meta name="theme-color" content="#a9d6e5">
+<title>Автополив</title>
+<style>
+:root{--bg:#f3f5ef;--ink:#1b2a21;--dim:#5a6a5f;--line:#d5dccf;--field:#e6ebe0;--leaf:#2f7a45;--water:#1c74b0;--stop:#b3392c;--on:#fff;--sky:#a9d6e5;--skyink:#14323c}
+@media(prefers-color-scheme:dark){:root{--bg:#161c18;--ink:#e9efe8;--dim:#a2b0a5;--line:#303a33;--field:#252e28;--leaf:#7cc78d;--water:#66b7ea;--stop:#f08a7c;--on:#10201a}}
+.dawn{--sky:#f3c6a5;--skyink:#46251a}.eve{--sky:#e9a06f;--skyink:#3a1a10}.night{--sky:#1f3050;--skyink:#eaf1fb}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 ui-rounded,"SF Pro Rounded",system-ui,"Segoe UI",Roboto,sans-serif}
+.app{max-width:520px;margin:0 auto;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+button,input{font:inherit;color:inherit;margin:0}
+button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+
+.bed{background:var(--sky);color:var(--skyink);transition:background 1s}
+.top{display:flex;justify-content:space-between;padding:calc(14px + env(safe-area-inset-top)) 20px 0;font-weight:600}
+.say{padding:26px 20px 0;min-height:158px}
+h1{margin:0;font-size:42px;line-height:1.05;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+.wet h1{font-size:72px;letter-spacing:-.03em}
+.say p{margin:8px 0 0;font-size:17px;text-wrap:balance}
+.bed svg{display:block;width:100%;height:auto}
+#front{transition:transform 1s linear}
+.drop{opacity:0}
+.wet .drop{animation:fall 1.1s linear infinite}
+@keyframes fall{0%{opacity:0;transform:translateY(-34px)}25%{opacity:1}90%{opacity:1}100%{opacity:0;transform:translateY(58px)}}
+@media(prefers-reduced-motion:reduce){.wet .drop{animation:none;opacity:.8}#front,.bed{transition:none}}
+
+.pad{padding:0 20px}
+.go{padding-top:20px}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--field);border-radius:16px;padding:4px;margin-bottom:12px}
+.pick button{min-height:44px;border-radius:12px;color:var(--dim)}
+.pick [aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:700}
+.big{display:block;width:100%;min-height:56px;border-radius:16px;font-size:19px;font-weight:700;background:var(--water);color:var(--on)}
+.big.red{background:var(--stop)}.big.green{background:var(--leaf)}
+.note{margin:18px 20px 0;padding:14px 16px;border-left:4px solid var(--stop);background:var(--field)}
+.note p{margin:0}.note .big{margin-top:12px;min-height:48px;font-size:17px}
+
+h2{font-size:24px;margin:0;font-weight:700;letter-spacing:-.01em}
+.head{display:flex;justify-content:space-between;align-items:center;padding:36px 20px 6px}
+.item{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);margin:0 20px}
+.item:first-child{border-top:0}
+.edit{flex:1;min-width:0;text-align:left;padding:14px 0;display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center}
+.edit b{font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+.edit span{color:var(--dim);font-size:16px;line-height:1.3}
+.off .edit{opacity:.5}
+.empty{margin:4px 20px 14px;color:var(--dim)}
+.add{margin:8px 20px 0;min-height:48px;width:calc(100% - 40px);border:2px dashed var(--line);border-radius:16px;font-weight:600;color:var(--leaf)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:52px;cursor:pointer}
+input.sw{appearance:none;-webkit-appearance:none;flex:none;width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;cursor:pointer;transition:background .2s}
+input.sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}
+input.sw:checked{background:var(--leaf)}input.sw:checked::after{transform:translateX(22px)}
+input.sw:disabled{opacity:.5}
+.net{margin:22px 20px 0;padding-top:16px;border-top:1px solid var(--line);color:var(--dim);font-size:15px}
+.net p{margin:0}.net button,.link{min-height:44px;color:var(--leaf);font-weight:600}
+.link{display:block;width:100%}
+.hello{border-color:var(--leaf)}
+#nets{max-height:46vh;overflow:auto;margin-bottom:8px}
+.ap{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;text-align:left;border-top:1px solid var(--line)}
+.ap:first-child{border-top:0}
+.ap span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ap small{color:var(--dim);font-size:15px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:16px;flex:none}.bars i{width:4px;border-radius:1px;background:var(--line)}.bars i.y{background:var(--leaf)}
+.box:focus-within{outline:3px solid var(--water);outline-offset:2px}.box input:focus-visible{outline:0}
+.text{margin-bottom:14px}.box.text input{text-align:left;font-size:18px;padding:0 0 0 16px}
+.box .eye{width:auto;padding:0 16px;font-size:16px;font-weight:600}
+.hint{color:var(--dim);font-size:15px;margin:0 0 16px}
+
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0}
+dialog::backdrop{background:rgba(10,20,14,.55)}
+.sheet{padding:22px 20px calc(20px + env(safe-area-inset-bottom))}
+.sheet .head{padding:0 0 18px}
+.x{width:44px;height:44px;border-radius:50%;background:var(--field);font-size:22px;line-height:1}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cap{display:block;color:var(--dim);font-size:15px;margin-bottom:6px}
+.box{display:flex;align-items:center;height:60px;border-radius:16px;background:var(--field);overflow:hidden}
+.box input{appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;height:60px;border:0;border-radius:0;background:none;text-align:center;font-size:25px;font-weight:700;padding:0}
+.box input::-webkit-date-and-time-value{text-align:center;margin:0}
+.box input[type=number]{-moz-appearance:textfield}
+.box input::-webkit-inner-spin-button{-webkit-appearance:none}
+.box input::-webkit-calendar-picker-indicator{display:none}
+.box button{flex:none;width:48px;height:60px;font-size:26px;color:var(--leaf)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:20px}
+.days button{height:48px;border-radius:14px;background:var(--field);color:var(--dim)}
+.days [aria-pressed=true]{background:var(--leaf);color:var(--on);font-weight:700}
+.del{display:block;width:100%;min-height:48px;margin-top:6px;color:var(--stop);font-weight:600}
+#msg{position:fixed;z-index:9;left:16px;right:16px;top:calc(14px + env(safe-area-inset-top));max-width:488px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:13px 16px;font-weight:600}
+</style></head><body>
+<div class="app">
+<section class="bed" id="bed">
+<div class="top"><span>Автополив</span><span id="clock" class="num"></span></div>
+<div class="say"><h1 id="big" class="num">Загрузка…</h1><p id="sub"></p></div>
+<svg viewBox="0 0 390 190" aria-hidden="true">
+<defs><clipPath id="soil"><path d="M0 62Q60 54 120 61T250 60T390 62V190H0Z"/></clipPath></defs>
+<path d="M0 62Q60 54 120 61T250 60T390 62V190H0Z" fill="#8a5f42"/>
+<g clip-path="url(#soil)">
+<g fill="#a57a59"><circle cx="24" cy="96" r="4"/><circle cx="92" cy="150" r="5"/><circle cx="172" cy="166" r="4"/><circle cx="236" cy="104" r="4"/><circle cx="318" cy="158" r="5"/><circle cx="374" cy="104" r="4"/></g>
+<g id="front" transform="translate(0 -150)"><path d="M0 40H390V186Q365 196 341 186T292 186T243 186T194 186T146 186T97 186T48 186T0 186Z" fill="#4b3226"/><path d="M0 186Q24 176 48 186T97 186T146 186T194 186T243 186T292 186T341 186T390 186" fill="none" stroke="#4d9fd6" stroke-width="4"/></g>
+</g>
+<g fill="none" stroke="#3f8f4d" stroke-width="4" stroke-linecap="round">
+<path d="M52 64Q50 40 36 26M52 64Q52 36 53 18M52 64Q56 42 69 28"/>
+<path d="M206 63Q204 40 190 28M206 63Q206 36 207 14M206 63Q210 42 223 26"/>
+<path d="M346 64Q344 42 332 30M346 64Q346 38 347 20M346 64Q350 44 361 32"/></g>
+<g fill="#4c9a55"><path d="M128 64C104 52 104 30 116 18C130 30 134 46 128 64Z"/><path d="M130 64C132 40 148 26 162 26C162 46 150 60 130 64Z"/><path d="M276 64C256 56 252 38 260 26C274 34 280 48 276 64Z"/><path d="M278 64C278 44 290 30 304 30C306 48 296 60 278 64Z"/></g>
+<path d="M40 64H64Q62 104 52 128Q42 104 40 64Z" fill="#ec7f2e"/><path d="M194 63H218Q216 112 206 142Q196 112 194 63Z" fill="#ec7f2e"/><path d="M335 64H357Q355 98 346 120Q337 98 335 64Z" fill="#ec7f2e"/>
+<g stroke="#c9621c" stroke-width="2.5" stroke-linecap="round"><path d="M42 78H50M52 94H60M198 80H207M206 98H213M200 114H207M338 80H345M346 94H352"/></g>
+<path d="M130 62C152 62 156 88 144 102C138 110 132 114 130 130C128 114 122 110 116 102C104 88 108 62 130 62Z" fill="#8e2a50"/>
+<path d="M277 62C292 62 296 80 288 90C284 95 279 98 277 110C275 98 270 95 266 90C258 80 262 62 277 62Z" fill="#d8405f"/>
+<g fill="#2f86c6"><path class="drop" style="animation-delay:0s" d="M22 0Q29 11 22 15Q15 11 22 0Z"/><path class="drop" style="animation-delay:.5s" d="M88 0Q95 11 88 15Q81 11 88 0Z"/><path class="drop" style="animation-delay:.2s" d="M172 0Q179 11 172 15Q165 11 172 0Z"/><path class="drop" style="animation-delay:.75s" d="M240 0Q247 11 240 15Q233 11 240 0Z"/><path class="drop" style="animation-delay:.35s" d="M318 0Q325 11 318 15Q311 11 318 0Z"/><path class="drop" style="animation-delay:.9s" d="M376 0Q383 11 376 15Q369 11 376 0Z"/></g>
+</svg>
+</section>
+
+<div class="note" id="lost" hidden><p id="lostText"></p></div>
+<div class="note" id="unsafe" hidden><p>Таймер защиты не запустился, полив заблокирован. Перезагрузи плату.</p></div>
+<div class="note" id="time" hidden><p id="timeText"></p><button class="big green" id="setTime">Взять время с телефона</button></div>
+
+<div class="go pad">
+<div id="start"><div class="pick" id="pick" role="group" aria-label="Сколько минут"></div><button class="big" id="run"></button></div>
+<button class="big red" id="stop" hidden>Остановить полив</button>
+</div>
+
+<div class="head"><h2>Расписание</h2><input type="checkbox" class="sw" id="en" aria-label="Поливать по расписанию"></div>
+<div id="plans"></div>
+<p class="empty" id="empty" hidden>Поливов пока нет. Добавь первый, и плата будет поливать сама.</p>
+<button class="add" id="add">Добавить полив</button>
+<label class="row pad" style="margin-top:14px">Пропустить сегодня<input type="checkbox" class="sw" id="skip"></label>
+<div class="net"><button id="out">Выйти</button></div>
+</div>
+
+<dialog id="dlg" aria-labelledby="dt"><form class="sheet" id="form">
+<div class="head"><h2 id="dt"></h2><button type="button" class="x" id="x" aria-label="Закрыть">×</button></div>
+<div class="two">
+<div><label class="cap" for="st">Начало</label><div class="box"><input type="time" id="st" required></div></div>
+<div><label class="cap" for="du">Минут</label><div class="box"><button type="button" id="less" aria-label="Меньше">−</button><input type="number" id="du" inputmode="numeric" min="1" required><button type="button" id="more" aria-label="Больше">+</button></div></div>
+</div>
+<span class="cap" style="margin-top:18px">Дни</span><div class="days" id="days"></div>
+<button class="big green" id="ok">Сохранить</button>
+<button type="button" class="del" id="del">Удалить полив</button>
+</form></dialog>
+<dialog id="cdlg" aria-labelledby="ct"><form class="sheet" id="cform">
+<div class="head"><h2 id="ct">Вход</h2></div>
+<p class="hint">Данные из кабинета wqtt.ru, раздел «Брокер». Они сохранятся только в этом браузере.</p>
+<label class="cap" for="chost">Адрес</label><div class="box text"><input id="chost" required placeholder="m1.wqtt.ru" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+<label class="cap" for="cport">Порт WebSocket TLS</label><div class="box text"><input id="cport" type="number" inputmode="numeric" min="1" max="65535" required></div>
+<label class="cap" for="cuser">Пользователь</label><div class="box text"><input id="cuser" required autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"></div>
+<label class="cap" for="cpass">Пароль</label><div class="box text"><input type="password" id="cpass" required autocomplete="current-password"></div>
+<button class="big green">Войти</button>
+</form></dialog>
+<div id="msg" role="status" hidden></div>
+<script>
+const $=i=>document.getElementById(i),D=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+let S=null,left=0,busy=false,msgT,mins=10,E=null,drawn='';
+const two=n=>String(n).padStart(2,'0'),hm=m=>two(Math.floor(m/60)%24)+':'+two(m%60);
+const word=(n,a,b,c)=>{const x=n%100,y=n%10;return n+' '+(x>10&&x<20?c:y==1?a:y>1&&y<5?b:c)};
+const minutes=n=>word(n,'минута','минуты','минут'),forMin=n=>word(n,'минуту','минуты','минут');
+const free=p=>!p[0]&&!p[3];
+function say(t){(document.querySelector('dialog[open]')||document.body).append($('msg'));$('msg').textContent=t;$('msg').hidden=false;clearTimeout(msgT);msgT=setTimeout(()=>$('msg').hidden=true,3000)}
+
+// ---------- Связь с платой через сервер MQTT ----------
+const enc=new TextEncoder(),dec=new TextDecoder(),KEY='poliv';
+let L=null,ws=null,inb=new Uint8Array(0),ready=false,link=null,heard=0,again=0,wait=new Map(),seq=Math.floor(Math.random()*1e9);
+try{L=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const str=t=>{const b=enc.encode(t);return[b.length>>8,b.length&255,...b]};
+function pack(type,body){const l=[];let n=body.length;do{let b=n%128;n=n>>7;if(n)b|=128;l.push(b)}while(n);ws.send(new Uint8Array([type,...l,...body]))}
+function lost(t){$('lostText').textContent=t;$('lost').hidden=!t}
+function drop(t){
+  if(ws){ws.onopen=ws.onmessage=ws.onclose=null;try{ws.close()}catch(e){}}
+  ws=null;ready=false;link=null;inb=new Uint8Array(0);clearTimeout(again);
+  for(const w of wait.values())w.no(new Error('net'));wait.clear();
+  if(t)lost(t);
+}
+function join(){
+  drop();if(!L)return login();
+  const retry=()=>{drop('Нет связи с сервером. Проверь интернет, я пробую подключиться снова.');again=setTimeout(join,3000)};
+  try{ws=new WebSocket((L.h=='localhost'?'ws://':'wss://')+L.h+':'+L.p+'/','mqtt')}catch(e){return login('Не получается открыть этот адрес')}
+  ws.binaryType='arraybuffer';ws.onclose=retry;again=setTimeout(retry,12000);heard=Date.now();
+  ws.onopen=()=>pack(0x10,[...str('MQTT'),4,0xC2,0,30,...str('poliv-web-'+Math.random().toString(36).slice(2,10)),...str(L.u),...str(L.w)]);
+  ws.onmessage=e=>{heard=Date.now();const d=new Uint8Array(e.data),b=new Uint8Array(inb.length+d.length);b.set(inb);b.set(d,inb.length);inb=b;read()};
+}
+function read(){
+  while(inb.length>1){
+    let n=0,k=1,m=1,b;
+    do{if(k>=inb.length)return;b=inb[k++];n+=(b&127)*m;m*=128}while(b&128);
+    if(inb.length<k+n)return;
+    const t=inb[0],d=inb.slice(k,k+n);inb=inb.slice(k+n);
+    if(t==0x20){
+      if(d[1]){L=null;drop();return login('Логин или пароль не подошли')}
+      clearTimeout(again);ready=true;try{localStorage.setItem(KEY,JSON.stringify(L))}catch(e){}
+      pack(0x82,[0,1,...str('poliv/link'),0,...str('poliv/state'),0]);
+      setTimeout(()=>{if(ready&&link===null)lost('Плата ещё не подключалась к этому серверу.')},4000);
+    }else if(t>>4==3){
+      const l=d[0]<<8|d[1],topic=dec.decode(d.slice(2,2+l)),v=dec.decode(d.slice(2+l+(t&6?2:0)));
+      if(topic=='poliv/link'){link=v=='1';if(link){lost('');fresh()}else lost('Плата не в сети. Проверь, есть ли дома свет и интернет.')}
+      else if(topic=='poliv/state'&&!(t&1))state(v);
+    }
+    if(!ws)return;
+  }
+}
+function state(v){
+  let s;try{s=JSON.parse(v);s.plans=s.plans.map(p=>p.map(Number))}catch(e){return}
+  const w=wait.get(s.ack);
+  if(w){wait.delete(s.ack);s.ok?w.yes(s):w.no(new Error('bad'))}
+  if(!w||!s.ok)show(s);
+}
+function call(u){
+  return new Promise((yes,no)=>{
+    if(!ready||!link)return no(new Error('net'));
+    const id=seq=(seq+1)%4e9,t=setTimeout(()=>{wait.delete(id);no(new Error('net'))},8000);
+    wait.set(id,{yes:s=>{clearTimeout(t);yes(s)},no:e=>{clearTimeout(t);no(e)}});
+    pack(0x30,[...str('poliv/cmd'),...enc.encode(id+' '+u)]);
+  });
+}
+const fresh=()=>call('/api/state').then(s=>show(s)).catch(()=>{});
+function login(t){
+  $('chost').value=L?L.h:$('chost').value;if(!$('cdlg').open)$('cdlg').showModal();if(t)say(t);
+}
+async function send(u,ok){
+  while(busy)await new Promise(r=>setTimeout(r,80));
+  busy=true;
+  try{show(await call(u,true));if(ok)say(ok);return true}
+  catch(e){say(e.message=='bad'?'Плата не приняла команду':'Нет связи с платой');drawn='';if(S)show(S,left);return false}
+  finally{busy=false}
+}
+function next(){
+  const n=S.now,wd=(new Date(n[0],n[1]-1,n[2]).getDay()+6)%7,cur=n[3]*60+n[4];let best=null;
+  S.plans.forEach(p=>{if(!p[0])return;
+    for(let k=0;k<8;k++){if(k==0&&S.skip||!(p[3]>>((wd+k)%7)&1))continue;
+      const at=k*1440+p[1];if(at<=cur)continue;
+      if(!best||at<best.at)best={at,dur:p[2],k,wd:(wd+k)%7};break}});
+  if(best)best.wait=best.at-cur;return best;
+}
+function head(){
+  if(!S)return;let a,b;
+  const wet=!!S.on,h=S.now?S.now[3]:12;
+  document.body.className=(wet?'wet ':'')+(h<5||h>21?'night':h<8?'dawn':h>18?'eve':'');
+  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--sky').trim();
+  if(wet){
+    a=Math.floor(left/60)+':'+two(left%60);
+    const n=S.now;let end='';
+    if(n){const t=new Date(n[0],n[1]-1,n[2],n[3],n[4],n[5]+S.left);end=', закончится в '+two(t.getHours())+':'+two(t.getMinutes())}
+    b=(S.plan?'Полив по расписанию':'Полив включён вручную')+end;
+  }else{
+    const n=S.clock&&S.en?next():null;
+    if(!S.clock){a='Часы не настроены';b='Полив по расписанию не включится, пока не выставишь время.'}
+    else if(!S.en){a='Полив выключен';b='Расписание сейчас отключено.'}
+    else if(!n){a='Полив выключен';b='Ближайших поливов нет.'}
+    else{
+      a=(n.k==0?'Сегодня':n.k==1?'Завтра':['В понедельник','Во вторник','В среду','В четверг','В пятницу','В субботу','В воскресенье'][n.wd])+' в '+hm(n.at);
+      const H=Math.floor(n.wait/60),M=n.wait%60;
+      b='Следующий полив'+(H<24?(' через '+(H?H+'\u00a0ч ':'')+(M||!H?M+'\u00a0мин':'')).trimEnd()+',':'')+' на '+forMin(n.dur)+'.';
+    }
+  }
+  $('big').textContent=a;$('sub').textContent=b;
+  const part=wet?1-left/Math.max(S.total,left,1):0;
+  $('front').setAttribute('transform','translate(0 '+(wet?Math.round(-118+part*108):-150)+')');
+}
+function days(m){return m==127?'каждый день':m==31?'по будням':m==96?'по выходным':D.filter((_,i)=>m>>i&1).join(', ')}
+function show(s,keep){
+  S=s;left=keep===undefined?s.left:keep;$('lost').hidden=true;
+  $('start').hidden=!!s.on;$('stop').hidden=!s.on;$('run').disabled=!s.safe;
+  $('unsafe').hidden=!!s.safe;
+  $('en').checked=!!s.en;$('skip').checked=!!s.skip;$('skip').disabled=!s.clock;
+  const n=s.now;
+  $('clock').textContent=n?two(n[3])+':'+two(n[4]):'';
+  $('time').hidden=!!s.clock;
+  $('timeText').textContent='На часах платы не выставлено время, или они не подключены.';
+  const k=JSON.stringify(s.plans);if(k!=drawn){drawn=k;list()}
+  head();
+}
+const save=(i,p,ok)=>send('/api/plan?i='+i+'&on='+p[0]+'&start='+p[1]+'&dur='+p[2]+'&days='+p[3],ok);
+function list(){
+  const box=$('plans');box.innerHTML='';
+  S.plans.map((p,i)=>({p,i})).filter(x=>!free(x.p)).sort((a,b)=>a.p[1]-b.p[1]).forEach(({p,i})=>{
+    const r=document.createElement('div');r.className='item'+(p[0]?'':' off');
+    r.innerHTML='<button class="edit"><b class="num">'+hm(p[1])+'</b><span>'+minutes(p[2])+'<br>'+(days(p[3])||'дни не выбраны')+'</span></button><input type="checkbox" class="sw">';
+    const [b,c]=r.children;b.setAttribute('aria-label','Изменить полив в '+hm(p[1]));b.onclick=()=>open_(i);
+    c.checked=!!p[0];c.setAttribute('aria-label','Полив в '+hm(p[1]));
+    c.onchange=()=>{if(c.checked&&!p[3]){c.checked=false;return open_(i)}save(i,[c.checked?1:0,p[1],p[2],p[3]])};
+    box.append(r);
+  });
+  $('empty').hidden=!!box.children.length;$('add').hidden=!S.plans.some(free);
+}
+function open_(i){
+  const fresh=free(S.plans[i]);E={i,p:fresh?[1,1080,60,127]:S.plans[i].slice()};
+  $('dt').textContent=fresh?'Новый полив':'Полив';$('del').hidden=fresh;
+  $('st').value=hm(E.p[1]);$('du').value=E.p[2];$('du').max=S.max;
+  $('days').innerHTML='';
+  D.forEach((d,k)=>{const b=document.createElement('button');b.type='button';b.textContent=d;
+    const m=()=>b.setAttribute('aria-pressed',!!(E.p[3]>>k&1));m();
+    b.onclick=()=>{E.p[3]^=1<<k;m()};$('days').append(b)});
+  $('dlg').showModal();
+}
+const step=v=>{const n=Math.round(+$('du').value)||0;$('du').value=Math.min(S.max,Math.max(1,v>0?Math.floor(n/5)*5+5:Math.ceil(n/5)*5-5))};
+$('less').onclick=()=>step(-1);$('more').onclick=()=>step(1);
+$('x').onclick=()=>$('dlg').close();
+$('dlg').onclick=e=>{if(e.target==$('dlg'))$('dlg').close()};
+$('form').onsubmit=async e=>{
+  e.preventDefault();const t=$('st').value.split(':'),d=Math.round(+$('du').value);
+  if(t.length<2)return say('Укажи время начала');
+  if(!(d>=1&&d<=S.max))return say('Минут должно быть от 1 до '+S.max);
+  if(!E.p[3])return say('Выбери хотя бы один день');
+  $('ok').disabled=true;const ok=await save(E.i,[1,t[0]*60+ +t[1],d,E.p[3]],'Полив сохранён');$('ok').disabled=false;
+  if(ok)$('dlg').close();
+};
+$('del').onclick=async()=>{if(await save(E.i,[0,1080,60,0],'Полив удалён'))$('dlg').close()};
+$('add').onclick=()=>open_(S.plans.findIndex(free));
+function pick(m){mins=m;[...$('pick').children].forEach(b=>b.setAttribute('aria-pressed',b.value==m));$('run').textContent='Полить '+forMin(m)}
+[5,10,20,30].forEach(m=>{const b=document.createElement('button');b.value=m;b.textContent=m+' мин';b.onclick=()=>pick(m);$('pick').append(b)});pick(10);
+$('run').onclick=()=>send('/api/run?min='+mins);
+$('stop').onclick=()=>send('/api/stop','Полив остановлен');
+$('en').onchange=e=>send('/api/enable?v='+(e.target.checked?1:0));
+$('skip').onchange=e=>send('/api/skip?v='+(e.target.checked?1:0));
+$('setTime').onclick=()=>{const t=new Date();
+  send('/api/time?y='+t.getFullYear()+'&mo='+(t.getMonth()+1)+'&d='+t.getDate()+'&h='+t.getHours()+'&mi='+t.getMinutes()+'&s='+t.getSeconds(),'Время выставлено')};
+
+$('cdlg').oncancel=e=>e.preventDefault();
+$('cform').onsubmit=e=>{
+  e.preventDefault();const v=i=>$(i).value.trim();
+  if(!/^[a-z0-9.-]+$/i.test(v('chost')))return say('Адрес без https:// и без порта');
+  L={h:v('chost'),p:+v('cport'),u:v('cuser'),w:$('cpass').value};$('cpass').value='';$('cdlg').close();join();
+};
+$('out').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}L=null;location.reload()};
+// Телефон рвёт связь, пока страница свёрнута: при возвращении подключаемся заново.
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!L)return;if(!ready||Date.now()-heard>25000)join();else if(link)fresh()});
+setInterval(()=>{if(!ready)return;if(Date.now()-heard>45000)return join();pack(0xC0,[])},15000);
+setInterval(()=>{if(S&&S.on&&left>0){left--;head()}},1000);
+join();
+</script></body></html>

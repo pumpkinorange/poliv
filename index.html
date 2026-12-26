@@ -12,7 +12,7 @@
 --glass:linear-gradient(155deg,rgba(255,255,255,.24),rgba(255,255,255,.07) 38%,rgba(255,255,255,.05) 70%,rgba(255,255,255,.15));--blur:blur(9px) saturate(170%) brightness(.84);--rim:inset 0 1.5px 1px -.5px rgba(255,255,255,.85),inset 1px 0 1px rgba(255,255,255,.28),inset -1px 0 1px rgba(255,255,255,.18),inset 0 -1.5px 1px -.5px rgba(255,255,255,.45),inset 0 0 16px rgba(255,255,255,.1)}
 .dawn{--sky:#8fc3ff;--sky2:#ffdccb;--skyink:#14213f}.eve{--sky:#4438ad;--sky2:#ff9f96;--skyink:#fff}.night{--sky:#060a22;--sky2:#2c3c94;--skyink:#eef2ff}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%;background:#0a2550}
+html{-webkit-text-size-adjust:100%;background:#45aef7}
 body{margin:0;color:var(--ink);font:17px/1.4 ui-rounded,"SF Pro Rounded",system-ui,"Segoe UI",Roboto,sans-serif}
 button,input{font:inherit;color:inherit;margin:0}
 button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -55,6 +55,7 @@ h1{margin:0;font-size:42px;line-height:1.05;font-weight:700;letter-spacing:-.02e
 .big.red{background:linear-gradient(rgba(250,64,74,.94),rgba(212,28,56,.94));box-shadow:var(--rim),0 8px 24px rgba(200,20,50,.4)}
 .big.green{background:linear-gradient(rgba(18,158,98,.95),rgba(8,122,76,.95));box-shadow:var(--rim),0 8px 24px rgba(0,110,70,.4)}
 
+h2:focus{outline:0}
 h2{font-size:24px;margin:0;font-weight:700;letter-spacing:-.01em}
 .head{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px}
 .item{display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);margin:0 6px}
@@ -94,7 +95,7 @@ dialog::backdrop{background:rgba(3,12,32,.3)}
 .box:focus-within{outline:3px solid var(--water);outline-offset:2px}.box input:focus-visible{outline:0}
 .box input{appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;height:58px;border:0;border-radius:0;background:none;text-align:center;font-size:25px;font-weight:700;padding:0}
 .box input::placeholder{color:rgba(255,255,255,.55)}
-.box input::-webkit-date-and-time-value{text-align:center;margin:0}
+.box input::-webkit-date-and-time-value{text-align:center;margin:0;height:58px;line-height:58px}
 .box input[type=number]{-moz-appearance:textfield}
 .box input::-webkit-inner-spin-button{-webkit-appearance:none}
 .box input::-webkit-calendar-picker-indicator{display:none}
@@ -156,7 +157,7 @@ dialog::backdrop{background:rgba(3,12,32,.3)}
 </div>
 
 <dialog id="dlg" aria-labelledby="dt"><form class="sheet" id="form">
-<div class="head"><h2 id="dt"></h2><button type="button" class="x" id="x" aria-label="Закрыть">×</button></div>
+<div class="head"><h2 id="dt" tabindex="-1" autofocus></h2><button type="button" class="x" id="x" aria-label="Закрыть">×</button></div>
 <div class="two">
 <div><label class="cap" for="st">Начало</label><div class="box"><input type="time" id="st" required></div></div>
 <div><label class="cap" for="du">Минут</label><div class="box"><button type="button" id="less" aria-label="Меньше">−</button><input type="text" id="du" inputmode="numeric" maxlength="4" autocomplete="off" required><button type="button" id="more" aria-label="Больше">+</button></div></div>
@@ -261,7 +262,8 @@ function head(){
   if(!S)return;let a,b;
   const wet=!!S.on,h=S.now?S.now[3]:12;
   document.body.className=(wet?'wet ':'')+(h<5||h>21?'night':h<8?'dawn':h>18?'eve':'');
-  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--sky').trim();
+  const sky=getComputedStyle(document.body).getPropertyValue('--sky').trim();
+  document.querySelector('meta[name=theme-color]').content=document.documentElement.style.backgroundColor=sky;   // полоса за часами телефона
   if(wet){
     a=Math.floor(left/60)+':'+two(left%60);
     const n=S.now;let end='';
